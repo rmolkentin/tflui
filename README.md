@@ -21,6 +21,10 @@ for people who juggle multiple active testflinger reservations.
 - `tflui deploy juju [target]` - deploy Juju on an already-launched reserved
   device using the bundled bastion bootstrap script. Target selection works
   like `ssh`; omit the target only when one reservation is active.
+- `tflui deploy <software> [target]` - deploy software from the se-polymerase
+  reproducers on an already-launched reserved device. Supported software:
+  `sunbeam`, `kubernetes`, `charmed-landscape`, `maas`, `charmed-openstack`.
+  Target selection works like `ssh`.
 - `tflui release [target]` - release a reserved device early. `target` matches
   a job id (or prefix) or agent name; if omitted and you only have one active
   reservation, that one is used. Use `-y`/`--yes` to skip confirmation.
@@ -84,6 +88,35 @@ tflui deploy juju machine-name --script /path/to/bootstrap.sh --user ubuntu
 Deployment output streams to your terminal, and SSH or bootstrap failures
 produce a nonzero exit status. Deployment is explicit: `launch` does not
 automatically run the bootstrap script.
+
+## Deploy with se-polymerase
+
+For reproducible deployments beyond Juju, use `tflui deploy <software>` with
+any of the se-polymerase reproducers:
+
+```sh
+tflui deploy sunbeam agent-name
+tflui deploy kubernetes agent-name
+tflui deploy charmed-landscape agent-name
+tflui deploy maas agent-name
+tflui deploy charmed-openstack agent-name
+```
+
+Each reproducer clones the [se-polymerase](https://github.com/Ankow99/se-polymerase)
+repository from the `polymerase` branch, then runs the appropriate `synth`
+configuration. The cloned repo and all state is placed in `/tmp/se-polymerase`
+on the remote machine. Each deployment starts fresh by removing any prior
+checkout.
+
+The SSH user defaults to `ubuntu` and must have passwordless sudo access.
+Override the SSH user when needed:
+
+```sh
+tflui deploy kubernetes agent-name --user myuser
+```
+
+Deployment output streams to your terminal, and SSH or reproducer failures
+produce a nonzero exit status.
 
 ## Install
 
