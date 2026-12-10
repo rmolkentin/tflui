@@ -18,6 +18,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -483,8 +484,7 @@ def cmd_deploy(args):
             "-o",
             "UserKnownHostsFile=/dev/null",
             f"{args.user}@{match['ipv4']}",
-            "sudo -n bash -c",
-            ssh_cmd,
+            f"sudo -n bash -c {shlex.quote(ssh_cmd)}",
         ]
         print(f"Deploying {args.software} on {match['agent']} ({match['job_id']}).", flush=True)
         result = subprocess.run(ssh_args, check=False)
