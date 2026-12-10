@@ -472,6 +472,7 @@ def cmd_deploy(args):
     if args.software in reproducers:
         yaml_path = reproducers[args.software]
         ssh_cmd = (
+            f"rm -rf /tmp/se-polymerase && "
             f"git clone -b polymerase https://github.com/Ankow99/se-polymerase.git /tmp/se-polymerase && "
             f"cd /tmp/se-polymerase && "
             f"./synth {yaml_path} -y"
