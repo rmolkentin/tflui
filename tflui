@@ -438,25 +438,57 @@ def cmd_deploy(args):
         print(f"No device IP known for job {match['job_id']}", file=sys.stderr)
         sys.exit(1)
 
-    script = pathlib.Path(args.script).expanduser()
-    ssh_args = [
-        "ssh",
-        "-T",
-        "-o",
-        "StrictHostKeyChecking=no",
-        "-o",
-        "UserKnownHostsFile=/dev/null",
-        f"{args.user}@{match['ipv4']}",
-        "sudo -n bash -s",
-    ]
-    try:
-        with script.open("rb") as bootstrap:
-            print(f"Deploying Juju on {match['agent']} ({match['job_id']}) using {script}.", flush=True)
-            result = subprocess.run(ssh_args, stdin=bootstrap, check=False)
-    except OSError as exc:
-        print(f"Unable to deploy Juju: {exc}", file=sys.stderr)
-        sys.exit(1)
-    sys.exit(result.returncode)
+    if args.software == "juju":
+        script = pathlib.Path(args.script).expanduser()
+        ssh_args = [
+            "ssh",
+            "-T",
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "UserKnownHostsFile=/dev/null",
+            f"{args.user}@{match['ipv4']}",
+            "sudo -n bash -s",
+        ]
+        try:
+            with script.open("rb") as bootstrap:
+                print(f"Deploying Juju on {match['agent']} ({match['job_id']}) using {script}.", flush=True)
+                result = subprocess.run(ssh_args, stdin=bootstrap, check=False)
+        except OSError as exc:
+            print(f"Unable to deploy Juju: {exc}", file=sys.stderr)
+            sys.exit(1)
+        sys.exit(result.returncode)
+
+    # Polymerase-based reproducers
+    reproducers = {
+        "sunbeam": "Sunbeam/sunbeam.yaml",
+        "kubernetes": "Kubernetes/kubeadm.yaml",
+        "charmed-landscape": "Landscape/landscape.yaml",
+        "maas": "MAAS/maas.yaml",
+        "charmed-openstack": "OpenStack/openstack.yaml",
+    }
+
+    if args.software in reproducers:
+        yaml_path = reproducers[args.software]
+        ssh_cmd = (
+            f"git clone -b polymerase https://github.com/Ankow99/se-polymerase.git /tmp/se-polymerase && "
+            f"cd /tmp/se-polymerase && "
+            f"./synth {yaml_path} -y"
+        )
+        ssh_args = [
+            "ssh",
+            "-T",
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "UserKnownHostsFile=/dev/null",
+            f"{args.user}@{match['ipv4']}",
+            "sudo -n bash -c",
+            ssh_cmd,
+        ]
+        print(f"Deploying {args.software} on {match['agent']} ({match['job_id']}).", flush=True)
+        result = subprocess.run(ssh_args, check=False)
+        sys.exit(result.returncode)
 
 
 def cmd_release(args):
@@ -676,7 +708,11 @@ def main():
     deploy_parser = subparsers.add_parser(
         "deploy", help="Deploy software on an already-reserved testflinger device"
     )
-    deploy_parser.add_argument("software", choices=["juju"], help="Software to deploy")
+    deploy_parser.add_argument(
+        "software",
+        choices=["juju", "sunbeam", "kubernetes", "charmed-landscape", "maas", "charmed-openstack"],
+        help="Software to deploy",
+    )
     deploy_parser.add_argument(
         "target",
         nargs="?",
