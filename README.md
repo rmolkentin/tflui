@@ -1,7 +1,7 @@
 # tflui
 
-A small wrapper around [testflinger-cli](https://testflinger.readthedocs.io/)
-for people who juggle multiple active testflinger reservations.
+A wrapper around [testflinger-cli](https://testflinger.readthedocs.io/)
+for people who juggle multiple active testflinger reservations and deploy reproducers on them.
 
 ## Commands
 
@@ -18,13 +18,8 @@ for people who juggle multiple active testflinger reservations.
   id (or prefix) or agent name; if omitted and you only have one active
   reservation, that one is used. Extra args after `--` are passed to `ssh`
   (e.g. to run a remote command instead of an interactive shell).
-- `tflui deploy juju [target]` - deploy Juju on an already-launched reserved
-  device using the bundled bastion bootstrap script. Target selection works
-  like `ssh`; omit the target only when one reservation is active.
-- `tflui deploy <software> [target]` - deploy software from the se-polymerase
-  reproducers on an already-launched reserved device. Supported software:
-  `sunbeam`, `kubernetes`, `charmed-landscape`, `maas`, `charmed-openstack`.
-  Target selection works like `ssh`.
+- `tflui deploy <software> [target]` - deploy se-polymerase reproducers:
+  `sunbeam`, `kubernetes`, `charmed-landscape`, `maas`, `charmed-openstack`, `juju`.
 - `tflui release [target]` - release a reserved device early. `target` matches
   a job id (or prefix) or agent name; if omitted and you only have one active
   reservation, that one is used. Use `-y`/`--yes` to skip confirmation.
@@ -40,7 +35,7 @@ for people who juggle multiple active testflinger reservations.
 
 `launch` supports:
 
-- `-q`, `--queue` - queue name
+- `-q`, `--queue` - testflinger queue name
 - `-m`, `--machine` - specific machine to reserve, or `random`
 - `--distro` - distro to provision
 - `--timeout` - reservation timeout in seconds
@@ -61,64 +56,31 @@ This limit also applies when selecting a specific machine with `--machine`
 under `--queue support-team`. Other queues retain the requested duration;
 their limits are enforced by the server.
 
-## Deploy Juju
+## Deploy Reproducers
 
-After launching a machine and waiting for it to appear in `tflui list` as
-reserved, deploy to its agent name or job id (prefixes are accepted):
-
+Example:
 ```sh
 tflui deploy juju machine-name
 ```
 
-The command reads the bundled [bastion-bootstrap.sh](bastion-bootstrap.sh)
-beside the CLI and streams it over SSH to `sudo -n bash -s` on the selected device.
-The script installs Juju and LXD and bootstraps a local LXD cloud controller
-named `bastion-controller` for the remote `ubuntu` user. No separate
-testflinger checkout or manual copy to the device is needed.
-
-The SSH user defaults to `ubuntu` and must have passwordless sudo access.
-The bootstrap script also requires the remote `ubuntu` account to exist,
-even when using a different SSH user. Override the bundled script or SSH user
-when needed:
-
-```sh
-tflui deploy juju machine-name --script /path/to/bootstrap.sh --user ubuntu
-```
+This command deploys juju on top of LXD from a bash script over SSH to the testflinger machine.
 
 Deployment output streams to your terminal, and SSH or bootstrap failures
 produce a nonzero exit status. Deployment is explicit: `launch` does not
 automatically run the bootstrap script.
 
-## Deploy with se-polymerase
+## Deploy options
 
-For reproducible deployments beyond Juju, use `tflui deploy <software>` with
-any of the se-polymerase reproducers:
+Several reproducers from [se-polymerase](https://github.com/Ankow99/se-polymerase/tree/polymerase) are able to deployed with `tflui deploy` currently.
 
-```sh
-tflui deploy sunbeam agent-name
-tflui deploy kubernetes agent-name
-tflui deploy charmed-landscape agent-name
-tflui deploy maas agent-name
-tflui deploy charmed-openstack agent-name
-```
+The following se-polymerase reproducers are available to deploy with tflui:
+- Sunbeam
+- Kubernetes
+- Maas
+- Charmed Landscape
+- Charmed OpenStack
 
-Each reproducer clones the [se-polymerase](https://github.com/Ankow99/se-polymerase)
-repository from the `polymerase` branch, then runs the appropriate `synth`
-configuration. The cloned repo and all state is placed in `/tmp/se-polymerase`
-on the remote machine. Each deployment starts fresh by removing any prior
-checkout.
-
-The SSH user defaults to `ubuntu` and must have passwordless sudo access.
-Override the SSH user when needed:
-
-```sh
-tflui deploy kubernetes agent-name --user myuser
-```
-
-Deployment output streams to your terminal, and SSH or reproducer failures
-produce a nonzero exit status.
-
-## Install
+## Install tflui
 
 1. Clone the repo:
    ```sh
@@ -150,4 +112,3 @@ corresponding secret key.
 
 - Python 3
 - `testflinger-cli` (installed and configured, e.g. via `snap install testflinger-cli`)
-- OpenSSH client for `ssh` and `deploy`
