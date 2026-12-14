@@ -489,7 +489,8 @@ def cmd_deploy(args):
         )
         ssh_args = [
             "ssh",
-            "-T",
+            # synth only colors its output when writing to a terminal
+            "-tt" if sys.stdout.isatty() else "-T",
             "-o",
             "StrictHostKeyChecking=no",
             "-o",

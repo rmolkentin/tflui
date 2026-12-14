@@ -93,6 +93,17 @@ class DeployTests(unittest.TestCase):
         self.run.side_effect = FileNotFoundError("ssh")
         self.deploy(1)
 
+    def test_polymerase_allocates_tty_for_color_when_interactive(self):
+        self.args.software = "sunbeam"
+        for isatty, flag in ((True, "-tt"), (False, "-T")):
+            with self.subTest(isatty=isatty), mock.patch.object(
+                tflui.sys.stdout, "isatty", return_value=isatty,
+            ):
+                self.deploy()
+                command = self.run.call_args.args[0]
+                self.assertEqual(command[0:2], ["ssh", flag])
+                self.assertIn("./synth Sunbeam/sunbeam.yaml -y", command[-1])
+
     def test_parser_accepts_script_and_user_overrides(self):
         with mock.patch.object(tflui.sys, "argv", [
             "tflui", "deploy", "juju", "abc", "--script", "/tmp/bootstrap.sh", "-u", "admin",
