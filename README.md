@@ -75,8 +75,7 @@ tflui deploy juju machine-name
 This command deploys juju on top of LXD from a bash script over SSH to the testflinger machine.
 
 Deployment output streams to your terminal, and SSH or bootstrap failures
-produce a nonzero exit status. Deployment is explicit: `launch` does not
-automatically run the bootstrap script.
+produce a nonzero exit status.
 
 ## Deploy options
 
