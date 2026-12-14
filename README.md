@@ -56,6 +56,15 @@ This limit also applies when selecting a specific machine with `--machine`
 under `--queue support-team`. Other queues retain the requested duration;
 their limits are enforced by the server.
 
+Reserving a support-team machine through its own queue caps the lease at
+4 hours. To keep the full lease, `tflui launch -m <machine>` (with the
+default `support-team` queue) submits the job to `support-team` with every
+other known support-team machine in `exclude_agents`, so only the requested
+machine can pick it up. The known machines are listed in
+`SUPPORT_TEAM_MACHINES` in `tflui`. Update that list when machines are added
+to the queue. Machines not in the list are still reserved through their own
+queue.
+
 ## Deploy Reproducers
 
 Example:

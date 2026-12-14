@@ -163,6 +163,36 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(self.launch(), 1206900)
         self.assertIn("machine-one", self.run.call_args.args[0])
 
+    def test_support_team_machine_excludes_other_agents(self):
+        self.args.machine = "snorlax"
+        self.args.dry_run = False
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        with self.assertRaises(SystemExit) as raised:
+            tflui.cmd_launch(self.args)
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(self.run.call_args.args[0], [tflui.TFL, "submit", "--poll", "-"])
+        job = tflui.json.loads(self.run.call_args.kwargs["input"])
+        self.assertEqual(job["job_queue"], "support-team")
+        self.assertNotIn("snorlax", job["exclude_agents"])
+        self.assertEqual(len(job["exclude_agents"]), len(tflui.SUPPORT_TEAM_MACHINES) - 1)
+        self.assertEqual(job["reserve_data"], {"ssh_keys": ["lp:tester"], "timeout": 1206900})
+        self.assertEqual(job["provision_data"], {"distro": "noble"})
+
+    def test_support_team_machine_dry_run_does_not_submit(self):
+        self.args.machine = "snorlax"
+        stdout = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        with self.assertRaises(SystemExit) as raised:
+            tflui.cmd_launch(self.args)
+        self.assertEqual(raised.exception.code, 0)
+        self.run.assert_not_called()
+        self.assertIn('"exclude_agents"', stdout.getvalue())
+
+    def test_unlisted_machine_still_uses_machine_queue(self):
+        self.args.machine = "not-a-support-team-machine"
+        self.launch()
+        command = self.run.call_args.args[0]
+        self.assertEqual(command[command.index("--queue") + 1], "not-a-support-team-machine")
+
     def test_explicit_timeout_is_also_limited(self):
         self.args.lease = None
         self.args.timeout = 1209600
