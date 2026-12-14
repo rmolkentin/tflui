@@ -80,6 +80,10 @@ The following se-polymerase reproducers are available to deploy with tflui:
 - Charmed Landscape
 - Charmed OpenStack
 
+The following reproducers are available as a bash script:
+
+- Juju 3.6 on LXD
+
 ## Install tflui
 
 1. Clone the repo:
